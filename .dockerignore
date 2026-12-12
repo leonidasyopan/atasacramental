@@ -1,0 +1,13 @@
+**
+!package.json
+!package-lock.json
+!scripts/
+!scripts/build-mcp.mjs
+!server/
+!server/mcp/
+!server/mcp/**
+!src/
+!src/services/
+!src/services/ataData.js
+!src/utils/
+!src/utils/**

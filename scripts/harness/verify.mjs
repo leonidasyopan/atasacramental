@@ -26,6 +26,11 @@ const STEPS = [
     command: 'npm',
     args: ['run', 'build'],
   },
+  {
+    name: '5. MCP Server Build',
+    command: 'npm',
+    args: ['run', 'mcp:build'],
+  },
 ];
 
 const startTime = Date.now();
