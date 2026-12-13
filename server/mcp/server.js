@@ -66,17 +66,19 @@ export function createServer({ config, service, actor }) {
   return server;
 }
 
-export function createApp({ config, service, authenticate }) {
+export function createApp({ config, service, authenticate, keyManagement }) {
   const app = express();
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" });
     if (req.hostname !== new URL(config.resource).hostname && req.hostname !== '127.0.0.1' && req.hostname !== 'localhost') return res.sendStatus(403);
     const origin = req.get('Origin');
-    if (origin && !config.origins.includes(origin)) return res.sendStatus(403);
+    const management = req.path === '/api/mcp/keys' || req.path.startsWith('/api/mcp/keys/');
+    if (origin && !(management ? config.managementOrigins || [] : config.origins).includes(origin)) return res.sendStatus(403);
+    res.vary('Authorization');
     if (origin) { res.set('Access-Control-Allow-Origin', origin); res.vary('Origin'); }
     if (req.method === 'OPTIONS') {
-      res.set({ 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, MCP-Protocol-Version', 'Access-Control-Expose-Headers': 'WWW-Authenticate' });
+      res.set({ 'Access-Control-Allow-Methods': management ? 'GET, POST, DELETE, OPTIONS' : 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, MCP-Protocol-Version', 'Access-Control-Expose-Headers': 'WWW-Authenticate' });
       return res.sendStatus(204);
     }
     next();
@@ -84,6 +86,7 @@ export function createApp({ config, service, authenticate }) {
   const metadata = { resource: config.resource, authorization_servers: [config.issuer], scopes_supported: scopesSupported, bearer_methods_supported: ['header'], resource_name: 'Ata Sacramental MCP' };
   app.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'], (_req, res) => config.mode === 'pat' ? res.status(404).json({ error: 'oauth_not_supported', authentication: 'personal_access_token' }) : res.json(metadata));
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  if (keyManagement) app.use('/api/mcp/keys', keyManagement);
   app.use('/mcp', rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false }));
   app.post('/mcp', async (req, res, next) => {
     if (Object.keys(req.query).length) return res.status(400).json({ error: 'query_parameters_not_allowed' });

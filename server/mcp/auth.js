@@ -24,9 +24,10 @@ export function loadConfig(env) {
     if (url.protocol !== 'https:' || url.origin !== v) throw new Error('Invalid MCP_ALLOWED_ORIGINS');
     return v;
   });
+  const managementOrigins = [`https://${env.GOOGLE_CLOUD_PROJECT}.web.app`, `https://${env.GOOGLE_CLOUD_PROJECT}.firebaseapp.com`];
   const port = Number(env.PORT || 8080);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
-  return { mode, resource, issuer, jwks, pepper, projectId: env.GOOGLE_CLOUD_PROJECT, secret: new TextEncoder().encode(env.MCP_PREVIEW_SECRET), origins, port, host: env.MCP_BIND_HOST || '127.0.0.1' };
+  return { mode, resource, issuer, jwks, pepper, projectId: env.GOOGLE_CLOUD_PROJECT, secret: new TextEncoder().encode(env.MCP_PREVIEW_SECRET), origins, managementOrigins, port, host: env.MCP_BIND_HOST || '127.0.0.1' };
 }
 
 export async function resolveFirebaseActor(db, firebaseAuth, uid, scopes) {

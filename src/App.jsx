@@ -15,6 +15,7 @@ import AdminAllUsersPage from './pages/admin/AdminAllUsersPage';
 import SpeakersPage from './pages/SpeakersPage';
 import ProtectedRoute from './components/layout/ProtectedRoute';
 import AtaDigitalPage from './pages/AtaDigitalPage';
+import McpPage from './pages/McpPage';
 
 function LoadingScreen() {
   return (
@@ -28,7 +29,7 @@ function LoadingScreen() {
 }
 
 export default function App() {
-  const { authState } = useAuth();
+  const { authState, firebaseUser } = useAuth();
 
   if (authState === 'loading') return <LoadingScreen />;
 
@@ -42,6 +43,7 @@ export default function App() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/frequencia/simples" element={<SimpleAttendancePage />} />
+        <Route path="/conectar-ia" element={<McpPage key={firebaseUser?.uid} />} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={['user', 'admin', 'superadmin']} />}>

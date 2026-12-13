@@ -21,6 +21,7 @@
 - [Português](#português)
   - [Visão Geral](#visão-geral)
   - [Principais Funcionalidades](#principais-funcionalidades)
+  - [Conectar IA e gerenciar chaves MCP](#conectar-ia-e-gerenciar-chaves-mcp)
   - [Stack Tecnológico](#stack-tecnológico)
   - [Pré-requisitos](#pré-requisitos)
   - [Instalação e Execução Local](#instalação-e-execução-local)
@@ -33,6 +34,7 @@
 - [English](#english)
   - [Overview](#overview)
   - [Key Features](#key-features)
+  - [Connect AI and manage MCP keys](#connect-ai-and-manage-mcp-keys)
   - [Tech Stack](#tech-stack)
   - [Prerequisites](#prerequisites)
   - [Local Installation & Setup](#local-installation--setup)
@@ -101,6 +103,26 @@ O sistema substitui formulários em papel por um fluxo digital integrado: desde 
 
 ---
 
+### Conectar IA e gerenciar chaves MCP
+
+Usuários autorizados criam suas próprias chaves em **menu → Conectar IA (MCP)**, na página [sacramentalmeeting.web.app/conectar-ia](https://sacramentalmeeting.web.app/conectar-ia). Não é necessário pedir uma chave ao desenvolvedor nem usar a CLI.
+
+1. Entre na aplicação com sua conta autorizada e e-mail verificado.
+2. Abra **Conectar IA (MCP)** e dê um nome à chave, como “Claude no meu computador”.
+3. Selecione as permissões disponíveis no seu perfil e a validade de 7, 30 ou 90 dias. Consulta é a opção padrão.
+4. Clique em **Criar minha chave** e confirme seu login. Usuários de Google confirmam no popup; usuários de e-mail/senha informam a senha no campo da página.
+5. Copie a chave exibida uma única vez ou baixe a credencial JSON. Ela não fica salva no navegador e não pode ser recuperada pela listagem. Nunca a cole em uma conversa com IA.
+6. Siga o guia da própria página: baixe a extensão `.mcpb` para Claude Desktop ou o cliente local independente para Codex/outros clientes MCP. Não é necessário clonar este repositório para usar os downloads.
+7. Em **Minhas chaves**, revogue a chave quando quiser desconectar um cliente. Há limite de três chaves ativas por conta. Perdeu uma chave? Revogue e crie outra.
+
+As chaves são pessoais e vinculadas à unidade do usuário. Papéis e permissões são revalidados no servidor em todas as chamadas. Emissão e revogação exigem sessão Firebase válida, e-mail verificado e login recente; nenhum token completo é armazenado no banco ou em logs. Os endpoints de gestão não são ferramentas acessíveis pela IA.
+
+O modo inicial é **PAT**, sem dependência de Auth0. Clientes remotos precisam aceitar Bearer token; clientes locais podem usar a ponte distribuída. A conexão nativa autenticada no ChatGPT web permanece dependente de OAuth, que é opcional no backend e não é substituído por escolher “sem autenticação”.
+
+- [Guia técnico do MCP](docs/MCP.md)
+- [Deploy, rotação e operação](docs/MCP-PRODUCTION.md)
+- [Comparação com o modelo do Construlove](docs/MCP-CONSTRULOVE-COMPARISON.md)
+
 ### Stack Tecnológico
 
 | Camada | Tecnologia | Descrição |
@@ -117,7 +139,7 @@ O sistema substitui formulários em papel por um fluxo digital integrado: desde 
 
 ### Pré-requisitos
 
-- **Node.js ≥ 18** (Node.js 20 LTS recomendado). Verifique com `node --version`.
+- **Node.js ≥ 24.12** para desenvolver, testar e publicar o projeto completo. Verifique com `node --version`. O cliente MCP distribuído requer Node.js ≥ 22.
 - **npm** (incluso no Node.js).
 - Conta com permissão no projeto Firebase `sacramentalmeeting`.
 - Git configurado com chave SSH ou autenticação CLI (`gh auth login`).
@@ -153,12 +175,15 @@ O sistema substitui formulários em papel por um fluxo digital integrado: desde 
 | Comando | Descrição |
 | :--- | :--- |
 | `npm run dev` | Inicia o servidor de desenvolvimento Vite (`http://localhost:5173`) |
-| `npm run build` | Gera os arquivos otimizados de produção no diretório `/dist` |
+| `npm run build` | Empacota os clientes MCP para download e gera a aplicação em `/dist` |
 | `npm run preview` | Executa um servidor local em `http://localhost:4173` para validar a build |
 | `npm run lint` | Executa a verificação estática do ESLint |
 | `npm run lint:fix` | Corrige automaticamente erros formatáveis do ESLint |
 | `npm run test` | Executa a suíte de testes unitários com Vitest |
 | `npm run test:watch` | Executa os testes em modo iterativo (watch mode) |
+| `npm run verify` | Executa guard, lint, testes e builds web/MCP |
+| `npm run mcp:build` | Gera o backend MCP em `dist-mcp/` |
+| `npm run mcp:start` | Inicia o backend MCP com as variáveis documentadas em `docs/MCP.md` |
 
 ---
 
@@ -243,7 +268,7 @@ Para contribuir com o projeto, siga as orientações detalhadas em [`CONTRIBUTIN
 
 1. **Branches:** Crie branches a partir da `main` seguindo o padrão `feat/<descrição>` ou `bugfix/<descrição>`. Nunca faça commits diretos na `main`.
 2. **Commits:** Utilize a convenção de [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`).
-3. **Validação Local:** Antes de abrir um Pull Request, execute `npm run lint` e `npm run test` para garantir que o código cumpre os critérios de qualidade.
+3. **Validação Local:** Antes de abrir um Pull Request, execute `npm run verify` para validar arquitetura, lint, testes e builds web/MCP.
 
 ---
 
@@ -311,6 +336,20 @@ It replaces manual paper forms with an integrated digital workflow: from trackin
 
 ---
 
+### Connect AI and manage MCP keys
+
+Authorized users create their own keys under **Connect AI (MCP)** in the application menu: [sacramentalmeeting.web.app/conectar-ia](https://sacramentalmeeting.web.app/conectar-ia). A developer or CLI is not required.
+
+1. Sign in with an authorized account and verified email.
+2. Name the key, select role-allowed permissions and a 7-, 30- or 90-day lifetime. Read-only is the default.
+3. Select **Criar minha chave** and confirm your login. Copy the one-time key or download the credential JSON; the application does not persist it in browser storage.
+4. Follow the in-app guide to download the Claude Desktop extension or standalone local MCP client. No repository checkout or npm installation is needed for the distributed client.
+5. Revoke keys from **Minhas chaves** to disconnect clients. Each account may have up to three active keys. Lost keys cannot be recovered: revoke and replace them.
+
+Keys are bound to the user's account and unit, with live permission checks. Creation/revocation require a verified, recent Firebase login. The database stores only an HMAC of the key. Key management is never exposed to AI tools. Do not paste keys into AI conversations.
+
+PAT is the initial deployment mode. Remote clients must support Bearer credentials, or use the local bridge. Authenticated native ChatGPT web integration requires the optional OAuth flow. See [MCP documentation](docs/MCP.md) and the [production runbook](docs/MCP-PRODUCTION.md).
+
 ### Tech Stack
 
 | Layer | Technology | Description |
@@ -327,7 +366,7 @@ It replaces manual paper forms with an integrated digital workflow: from trackin
 
 ### Prerequisites
 
-- **Node.js ≥ 18** (Node.js 20 LTS recommended). Check via `node --version`.
+- **Node.js ≥ 24.12** for the full development/test/deployment workflow. Check via `node --version`. The distributed MCP client requires Node.js ≥ 22.
 - **npm** (bundled with Node.js).
 - Google Account with granted access to Firebase project `sacramentalmeeting`.
 - Git configured with SSH key or GitHub CLI authentication (`gh auth login`).
@@ -363,12 +402,15 @@ It replaces manual paper forms with an integrated digital workflow: from trackin
 | Script | Description |
 | :--- | :--- |
 | `npm run dev` | Launches Vite dev server at `http://localhost:5173` |
-| `npm run build` | Compiles optimized production bundle in `/dist` |
+| `npm run build` | Packages downloadable MCP clients and compiles the web application in `/dist` |
 | `npm run preview` | Serves local production build at `http://localhost:4173` for testing |
 | `npm run lint` | Runs static code analysis via ESLint |
 | `npm run lint:fix` | Automatically fixes auto-formattable linter issues |
 | `npm run test` | Executes unit test suite using Vitest |
 | `npm run test:watch` | Runs unit tests in watch mode |
+| `npm run verify` | Runs architecture guard, lint, tests and web/MCP builds |
+| `npm run mcp:build` | Builds the MCP backend in `dist-mcp/` |
+| `npm run mcp:start` | Starts the MCP backend using the documented environment |
 
 ---
 
@@ -453,7 +495,7 @@ Please review [`CONTRIBUTING.md`](./CONTRIBUTING.md) for contribution guidelines
 
 1. **Branching:** Create feature branches off `main` named `feat/<description>` or `bugfix/<description>`. Direct commits to `main` are disabled.
 2. **Commit Messages:** Follow [Conventional Commits](https://www.conventionalcommits.org/) standards (`feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `chore:`).
-3. **Quality Verification:** Ensure `npm run lint` and `npm run test` pass cleanly before submitting a Pull Request.
+3. **Quality Verification:** Run `npm run verify` before submitting a Pull Request (architecture guard, lint, tests and web/MCP builds).
 
 ---
 

@@ -47,5 +47,5 @@ gcloud run deploy "$service" --image="$repository@$digest" \
   --set-secrets="$secretvars" \
   --labels=app=ata-sacramental,component=mcp,environment=production
 
-MCP_AUTH_MODE="$mode" node scripts/harness/mcp-live-smoke.mjs "$resource"
+MCP_AUTH_MODE="$mode" MCP_WEB_ORIGIN="https://$project.web.app" node scripts/harness/mcp-live-smoke.mjs "$resource"
 echo "MCP deployed: $resource"

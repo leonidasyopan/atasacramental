@@ -24,4 +24,14 @@ const origin = await request('/mcp', { method: 'POST', headers: { Origin: 'https
 assert.equal(origin.status, 403, 'Unexpected browser origin must be denied');
 const query = await request('/mcp?token=never-a-real-token', { method: 'POST' });
 assert.equal(query.status, 400, 'Credentials in query strings must be rejected');
-console.info('Live MCP smoke passed: health, auth mode, anonymous/invalid-token/origin/query denial.');
+const management = await request('/api/mcp/keys');
+assert.equal(management.status, process.env.MCP_AUTH_MODE === 'oauth' ? 404 : 401, 'Key management must require a Firebase session or be disabled');
+const allowedOrigin = process.env.MCP_WEB_ORIGIN || 'https://sacramentalmeeting.web.app';
+const preflight = await request('/api/mcp/keys', { method: 'OPTIONS', headers: { Origin: allowedOrigin, 'Access-Control-Request-Method': 'POST' } });
+assert.equal(preflight.status, 204);
+assert.equal(preflight.headers.get('access-control-allow-origin'), allowedOrigin);
+const rejectedOrigin = await request('/api/mcp/keys', { headers: { Origin: 'https://invalid.example' } });
+assert.equal(rejectedOrigin.status, 403, 'Untrusted origins must not access key management');
+const patManagement = await request('/api/mcp/keys', { headers: { Authorization: `Bearer ata_pat_v1_0123456789abcdef_${'A'.repeat(43)}` } });
+assert.equal(patManagement.status, process.env.MCP_AUTH_MODE === 'oauth' ? 404 : 401, 'MCP PAT must not authorize key management');
+console.info('Live MCP smoke passed: health, auth mode, access denial, management Firebase-session boundary and CORS.');

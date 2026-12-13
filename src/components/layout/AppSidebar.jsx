@@ -127,6 +127,7 @@ export default function AppSidebar() {
               )}
             </>
           )}
+          <NavLink to="/conectar-ia" onClick={close}>Conectar IA (MCP)</NavLink>
         </nav>
 
         <div className="app-sidebar-footer">

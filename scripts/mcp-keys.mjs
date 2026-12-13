@@ -1,9 +1,8 @@
 import { parseArgs } from 'node:util';
 import { mkdir, open, realpath } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
-import { FieldValue } from 'firebase-admin/firestore';
 import { adminContext } from './lib/mcp-admin.mjs';
-import { issuePat } from '../server/mcp/pat.js';
+import { issuePat, listUserKeys, revokeUserKey } from '../server/mcp/pat.js';
 
 const { values } = parseArgs({ options: { action: { type: 'string' }, uid: { type: 'string' }, email: { type: 'string' }, label: { type: 'string' }, 'key-id': { type: 'string' }, scopes: { type: 'string', default: 'ata:read,ata:write' }, output: { type: 'string' }, days: { type: 'string', default: '90' }, account: { type: 'string', default: 'yopanssudo@gmail.com' } } });
 if (!['check', 'issue', 'list', 'revoke'].includes(values.action) || (!values.uid && !values.email) || values.uid?.includes('/')) throw new Error('Use --action check|issue|list|revoke with --uid FIREBASE_UID or --email VERIFIED_EMAIL');
@@ -29,19 +28,10 @@ if (values.action === 'check') {
     console.info(JSON.stringify({ keyId: key.keyId, expiresAt: key.expiresAt, file: resolve(values.output), token: '[saved privately; not printed]' }));
   } finally { await file.close(); }
 } else {
-  const owner = await db.collection('mcpKeyOwners').doc(values.uid).get();
-  const keys = await Promise.all((owner.data()?.activeHashes || []).map(hash => db.collection('mcpApiKeys').doc(hash).get()));
   if (values.action === 'list') {
-    console.info(JSON.stringify(keys.filter(k => k.exists).map(k => ({ keyId: k.data().keyId, label: k.data().label, scopes: k.data().scopes, status: k.data().status, expiresAt: k.data().expiresAt.toDate().toISOString() })), null, 2));
+    console.info(JSON.stringify(await listUserKeys(db, values.uid), null, 2));
   } else {
-    const target = keys.find(k => k.exists && k.data().keyId === values['key-id'] && k.data().uid === values.uid);
-    if (!target) throw new Error('KEY_NOT_FOUND');
-    await db.runTransaction(async tx => {
-      const current = await tx.get(target.ref);
-      if (current.data()?.uid !== values.uid) throw new Error('FORBIDDEN');
-      tx.update(target.ref, { status: 'revoked', revokedAt: FieldValue.serverTimestamp() });
-      tx.create(db.collection('mcpAudit').doc(), { uid: values.uid, action: 'key_revoked', keyId: values['key-id'], at: FieldValue.serverTimestamp() });
-    });
+    await revokeUserKey(db, values.uid, values['key-id']);
     console.info('MCP key revoked.');
   }
 }

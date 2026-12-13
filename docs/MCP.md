@@ -10,7 +10,13 @@ Cada chave tem 32 bytes aleatórios, escopos explícitos, validade máxima de 90
 
 Em modo PAT, os metadados OAuth retornam `404 oauth_not_supported`; o servidor não anuncia um provedor inexistente. `MCP_AUTH_MODE=oauth` mantém o fluxo OAuth descrito adiante; `hybrid` aceita ambos, com todas as configurações requeridas para cada um. O padrão do carregador de configuração permanece `oauth` por compatibilidade; o script de deploy escolhe `pat` explicitamente.
 
-As chaves são administradas pela CLI, fora das ferramentas da IA:
+Os usuários criam, listam e revogam suas próprias chaves em **menu → Conectar IA (MCP)** (`/conectar-ia`). A tela usa a sessão Firebase e nunca envia UID, papel ou unidade escolhidos pelo cliente para conceder acesso. Emissão e revogação exigem e-mail verificado e login recente de até cinco minutos. Reautenticação Google usa popup; e-mail/senha usa confirmação de senha. Somente o HMAC é persistido; a chave completa aparece uma única vez e não vai para localStorage/sessionStorage.
+
+A tela oferece extensão Claude Desktop (`/mcp/ata-sacramental.mcpb`), cliente local independente (`/mcp/ata-sacramental-client.mjs`) e instruções por cliente. Os artefatos são reconstruídos em `npm run build`, não contêm credenciais e não exigem acesso ao repositório. A extensão marca o campo de chave como sensível e se conecta somente ao endpoint fixo do Ata Sacramental.
+
+A API de autosserviço (`GET/POST/DELETE /api/mcp/keys`) aceita **somente ID tokens Firebase**, com revogação verificada. Não aceita PAT nem token OAuth. Origem de navegador permitida somente dos domínios oficiais Firebase do projeto. As permissões disponíveis são calculadas pelo servidor; o usuário nunca concede a si mesmo um papel ou acesso a outra unidade. A API de gestão não é exposta nas ferramentas da IA. Listagens retornam somente metadados, sem token/HMAC ou índice interno de chaves.
+
+A CLI continua disponível para operações administrativas, fora das ferramentas da IA:
 
 ```bash
 # A sessão gcloud do administrador é usada em memória; nenhuma service-account key é criada.
@@ -20,7 +26,7 @@ node scripts/mcp-keys.mjs --action list --email EMAIL_DO_USUARIO
 node scripts/mcp-keys.mjs --action revoke --email EMAIL_DO_USUARIO --key-id ID_DA_CHAVE
 ```
 
-Emissão padrão: `ata:read,ata:write`. Para uma chave que precise excluir registros, o administrador pode informar `--scopes=ata:read,ata:write,ata:delete`; isso continua sujeito ao papel e à integridade referencial. O arquivo privado é criado com modo `0600` em diretório `0700`, sem sobrescrever arquivos existentes, e seu conteúdo não aparece nos logs. `.mcp-credentials/` é ignorado pelo Git; uploads Cloud Build e Docker usam allowlists. Não colar a chave em conversas com a IA ou em URLs.
+Emissão padrão da CLI: `ata:read,ata:write`; na interface, consulta é o padrão. Para uma chave administrativa que precise excluir registros, pode-se informar `--scopes=ata:read,ata:write,ata:delete`; o servidor permite esse escopo somente a admin/superadmin e continua aplicando papel e integridade referencial. Música recebe somente leitura; contadores mantêm o escopo de frequência. O arquivo da CLI é criado com modo `0600` em diretório `0700`, sem sobrescrever arquivos existentes, e seu conteúdo não aparece nos logs. `.mcp-credentials/` é ignorado pelo Git; uploads Cloud Build e Docker usam allowlists. Não colar a chave em conversas com a IA ou em URLs.
 
 Para clientes locais, a ponte `server/mcp/bridge.mjs` lê `ATA_MCP_CREDENTIALS` apontando para esse JSON e expõe as quatro ferramentas via stdio, enviando a chave apenas como header HTTPS e recusando redirecionamentos. O JSON de configuração do cliente contém somente o caminho do arquivo, nunca o valor da chave. O modo PAT não substitui o requisito OAuth da conexão nativa autenticada no ChatGPT web.
 

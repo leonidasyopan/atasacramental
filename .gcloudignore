@@ -14,6 +14,7 @@
 !server/mcp/package.json
 !server/mcp/auth.js
 !server/mcp/pat.js
+!server/mcp/keyManagement.js
 !server/mcp/index.js
 !server/mcp/policy.js
 !server/mcp/schemas.js
