@@ -76,7 +76,7 @@ function checkCredentialLeaks() {
 // Statically verifies that critical business defaults in source code remain intact
 // ----------------------------------------------------------------------------
 function checkBusinessInvariants() {
-  const atasPath = path.join(ROOT_DIR, 'src/services/atas.js');
+  const atasPath = path.join(ROOT_DIR, 'src/services/ataData.js');
   if (fs.existsSync(atasPath)) {
     const content = fs.readFileSync(atasPath, 'utf8');
     // Verify default agenda section states
@@ -88,20 +88,20 @@ function checkBusinessInvariants() {
       !content.includes('bencao: false') ||
       !content.includes('assinaturas: false')
     ) {
-      errors.push('[Business Invariant Violation] DEFAULT_ATA.sectionEnabled states in src/services/atas.js have deviated from required defaults.');
+      errors.push('[Business Invariant Violation] DEFAULT_ATA.sectionEnabled states in src/services/ataData.js have deviated from required defaults.');
     }
-  }
+  } else errors.push('[Business Invariant Violation] Shared Ata defaults are missing.');
 
-  const speakerHelpersPath = path.join(ROOT_DIR, 'src/utils/speakerHelpers.js');
+  const speakerHelpersPath = path.join(ROOT_DIR, 'src/utils/meetingRules.js');
   if (fs.existsSync(speakerHelpersPath)) {
     const content = fs.readFileSync(speakerHelpersPath, 'utf8');
     if (!content.includes("'11+'") || !content.includes("'11-17'")) {
-      errors.push('[Business Invariant Violation] Age group filters (11+ and 11-17) missing in src/utils/speakerHelpers.js.');
+      errors.push('[Business Invariant Violation] Age group filters (11+ and 11-17) missing in src/utils/meetingRules.js.');
     }
     if (!content.includes('isFirstSundayOfMonth') || !content.includes('getDefaultMeetingMode')) {
-      errors.push('[Business Invariant Violation] First Sunday meeting mode helpers missing in src/utils/speakerHelpers.js.');
+      errors.push('[Business Invariant Violation] First Sunday meeting mode helpers missing in src/utils/meetingRules.js.');
     }
-  }
+  } else errors.push('[Business Invariant Violation] Shared meeting rules are missing.');
 }
 
 // Run all checks

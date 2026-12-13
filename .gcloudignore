@@ -1,0 +1,26 @@
+# Explicit allowlist: never upload the local directory, credentials or member data.
+**
+!.dockerignore
+!package.json
+!package-lock.json
+!infra/
+!infra/mcp/
+!infra/mcp/cloudbuild.yaml
+!scripts/
+!scripts/build-mcp.mjs
+!server/
+!server/mcp/
+!server/mcp/Dockerfile
+!server/mcp/package.json
+!server/mcp/auth.js
+!server/mcp/pat.js
+!server/mcp/index.js
+!server/mcp/policy.js
+!server/mcp/schemas.js
+!server/mcp/server.js
+!server/mcp/service.js
+!src/
+!src/services/
+!src/services/ataData.js
+!src/utils/
+!src/utils/meetingRules.js

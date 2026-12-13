@@ -14,7 +14,9 @@
     "test:watch": "vitest",
     "guard": "node scripts/harness/arch-guard.mjs",
     "verify": "node scripts/harness/verify.mjs",
-    "smoke": "node scripts/harness/smoke-test.mjs"
+    "smoke": "node scripts/harness/smoke-test.mjs",
+    "mcp:build": "node scripts/build-mcp.mjs",
+    "mcp:start": "node dist-mcp/index.js"
   },
   "dependencies": {
     "firebase": "^10.14.1",
@@ -35,11 +37,13 @@
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^5.0.0",
     "eslint-plugin-react-refresh": "^0.4.14",
-    "firebase-admin": "^13.8.0",
     "globals": "^15.12.0",
     "google-auth-library": "^10.6.2",
     "jsdom": "^28.1.0",
     "vite": "^5.4.10",
     "vitest": "^4.1.5"
-  }
+  },
+  "workspaces": [
+    "server/mcp"
+  ]
 }

@@ -8,7 +8,9 @@ firebase-adminsdk*.json
 # Node / Vite
 node_modules
 dist
+dist-mcp
 coverage
+.mcp-credentials/
 
 # Environment
 .env

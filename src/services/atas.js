@@ -1,3 +1,5 @@
+import { serializeAtaForFirestore, deserializeAtaFromFirestore } from './ataData';
+export { DEFAULT_ATA, serializeAtaForFirestore, deserializeAtaFromFirestore } from './ataData';
 import {
   collection,
   doc,
@@ -16,49 +18,6 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { findMemberId } from '../utils/speakerHelpers';
-
-/**
- * Default shape of an Ata. Exported so non-form callers (e.g. inviteSync)
- * can seed brand-new drafts without re-declaring the schema.
- */
-export const DEFAULT_ATA = {
-  data: '',
-  frequencia: '',
-  presidida: '',
-  presididaOutro: '',
-  dirigida: '',
-  dirigidaOutro: '',
-  regente: '',
-  pianista: '',
-  hAberNum: '',
-  oracao1: '',
-  anuncios: '',
-  rowsRec: [],
-  rowsApoios: [],
-  rowsOrd: [],
-  rowsConf: [],
-  rowsBencao: [],
-  hSacrNum: '',
-  bencaoPao: '',
-  bencaoAgua: '',
-  mode: 'disc', // 'test' | 'disc'
-  conviteTest: '',
-  obsTest: '',
-  rowsDisc: [],
-  rowsDiscOwners: [],
-  numMusResp: '',
-  numMusTitulo: '',
-  hEncNum: '',
-  oracaoEnc: '',
-  sectionEnabled: {
-    abertura: true,
-    apoios: false,
-    ordenacoes: false,
-    confirmacoes: false,
-    bencao: false,
-    assinaturas: false,
-  },
-};
 
 /**
  * Formats a list of recognition rows [[name, calling], ...] into a fluid readable string
@@ -83,56 +42,6 @@ export function atasRef(unitId) {
 
 function speakerLogRef(unitId) {
   return collection(db, 'units', unitId, 'speakerLog');
-}
-
-/**
- * Firestore does not support nested arrays (array of arrays). The dynamic
- * tables in the form store rows as 2D arrays (e.g. `[[col0, col1, col2], ...]`).
- * These helpers convert every `rows*` field to/from an array of objects
- * keyed by column index (`[{c0, c1, c2}, ...]`) at the Firestore boundary,
- * keeping the in-memory shape unchanged for the UI.
- */
-const ROW_FIELDS = ['rowsApoios', 'rowsOrd', 'rowsConf', 'rowsBencao', 'rowsDisc', 'rowsRec'];
-
-function rowsToObjects(rows) {
-  if (!Array.isArray(rows)) return [];
-  return rows.map((r) => {
-    const arr = Array.isArray(r) ? r : [];
-    const obj = {};
-    for (let i = 0; i < arr.length; i += 1) obj[`c${i}`] = arr[i] ?? '';
-    return obj;
-  });
-}
-
-function rowsToArrays(rows) {
-  if (!Array.isArray(rows)) return [];
-  return rows.map((r) => {
-    if (Array.isArray(r)) return r;
-    if (r && typeof r === 'object') {
-      const keys = Object.keys(r)
-        .filter((k) => /^c\d+$/.test(k))
-        .sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
-      return keys.map((k) => r[k] ?? '');
-    }
-    return [];
-  });
-}
-
-export function serializeAtaForFirestore(data) {
-  const out = { ...data };
-  for (const key of ROW_FIELDS) {
-    if (out[key] !== undefined) out[key] = rowsToObjects(out[key]);
-  }
-  return out;
-}
-
-export function deserializeAtaFromFirestore(data) {
-  if (!data || typeof data !== 'object') return data;
-  const out = { ...data };
-  for (const key of ROW_FIELDS) {
-    if (out[key] !== undefined) out[key] = rowsToArrays(out[key]);
-  }
-  return out;
 }
 
 /**
