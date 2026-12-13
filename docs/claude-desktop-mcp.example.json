@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "ata-sacramental": {
+      "command": "wsl.exe",
+      "args": [
+        "-d", "Ubuntu", "--cd", "/home/yopan/projects/atasacramental", "--",
+        "env", "ATA_MCP_CREDENTIALS=/home/yopan/projects/atasacramental/.mcp-credentials/claude.json",
+        "/home/yopan/.nvm/versions/node/v22.20.0/bin/node",
+        "/home/yopan/projects/atasacramental/server/mcp/bridge.mjs"
+      ]
+    }
+  }
+}

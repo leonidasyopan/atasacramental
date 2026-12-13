@@ -39,11 +39,29 @@ bash scripts/mcp-deploy.sh
 
 O serviço permite invocação pública no IAM para que clientes externos enviem PAT; o aplicativo autentica todas as ferramentas. São públicos somente saúde e informação do modo de autenticação. O uso de `--allow-unauthenticated` no Cloud Run não libera os dados da aplicação.
 
+## Evidências do primeiro release
+
+- Revisão saudável: `ata-mcp-00002-6dc`, com 100% do tráfego.
+- Imagem: `server:pat-release-20261212-2`, digest `sha256:12a43fbe238f89e2045223c051991c969ffef18733dd700a2a04fa796e161dae`.
+- Cloud Build: `caabd67c-3053-4dd1-865d-047cae01fc71`, imagem Docker construída e publicada.
+- `npm run verify`: 33 arquivos de teste, 244 testes aprovados, guard, lint e builds web/MCP aprovados.
+- `npm audit --workspace=@atasacramental/mcp --omit=dev`: zero vulnerabilidades.
+- Smoke público aprovado em `/health`; `/healthz` é evitado porque o frontend do Cloud Run o intercepta.
+- Teste autenticado real: descoberta das quatro ferramentas, identidade PAT, criação/leitura/remoção de uma família sintética inativa e recusa de outra unidade. Nenhum membro ou ata real foi alterado. O teste removeu a família temporária.
+- A chave temporária com escopo de exclusão foi revogada e sua recusa foi confirmada em produção.
+- Ponte stdio testada com o Node 22.20 já instalado no WSL, usando a mesma combinação de SDK/arquivo privado configurada no Codex Desktop.
+- Configuração global `ata-sacramental` adicionada ao Codex Desktop pela CLI, apontando para `wsl.exe` e arquivo privado. Não contém o PAT em `config.toml`.
+- `default_tools_approval_mode = "prompt"` configurado somente para esse MCP no Codex; as demais configurações foram preservadas.
+
+As credenciais dos clientes ficam somente em `.mcp-credentials/codex.json` e `.mcp-credentials/claude.json`, fora do Git e dos uploads. Não são incluídas neste documento. As sessões Firebase CLI usadas no diagnóstico foram revogadas porque um comando de inventário exibiu tokens na saída; a sessão gcloud do deploy é separada. Para voltar a usar comandos `firebase` localmente, executar `firebase login:add` e concluir o login no navegador. Isso não afeta usuários do aplicativo nem as chaves PAT.
+
 ## Configurar um cliente local no Windows com WSL
 
 1. Confirmar acesso ao aplicativo com o usuário que usará a IA.
 2. Emitir uma chave individual com `scripts/mcp-keys.mjs`, conforme `MCP.md`. Não compartilhar a mesma chave entre pessoas; preferir uma chave por cliente.
 3. Configurar o cliente para executar a ponte local. Exemplo para Claude Desktop, em `mcpServers`:
+
+O arquivo pronto [claude-desktop-mcp.example.json](claude-desktop-mcp.example.json) já aponta para o Node instalado no WSL desta máquina e para a chave individual preparada para o Claude. O Claude Desktop não foi localizado instalado durante a configuração; sua instalação e abertura precisam ser feitas pelo usuário.
 
 ```json
 {

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
+import { resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 // Never dump SDK errors: transports may include headers or sensitive response data.
 try {
@@ -15,7 +17,10 @@ try {
     console.info('Production PAT revocation verified.');
   } else {
     const client = new Client({ name: 'ata-production-smoke', version: '1.0.0' });
-    await client.connect(new StreamableHTTPClientTransport(resource, { requestInit: { headers: { Authorization: `Bearer ${key.token}` }, redirect: 'error' } }));
+    const transport = process.argv.includes('--bridge')
+      ? new StdioClientTransport({ command: process.execPath, args: ['server/mcp/bridge.mjs'], env: { ...process.env, ATA_MCP_CREDENTIALS: resolve(process.argv[2]) }, stderr: 'pipe' })
+      : new StreamableHTTPClientTransport(resource, { requestInit: { headers: { Authorization: `Bearer ${key.token}` }, redirect: 'error' } });
+    await client.connect(transport);
     const call = async (name, args) => {
       const result = await client.callTool({ name, arguments: args });
       assert.ok(!result.isError, 'MCP tool returned an error');
@@ -31,8 +36,9 @@ try {
       if (process.argv.includes('--write-test')) {
         const preview = await call('ata_preview_change', { unitId: key.unitId, resource: 'households', id: testId, action: 'create', data: { name: 'Teste técnico MCP (temporário)', active: false } });
         assert.ok(preview.changed);
-        assert.ok((await call('ata_apply_change', { confirmationToken: preview.confirmationToken, approval: 'APROVAR' })).applied);
+        // Treat an interrupted apply response as an unknown commit outcome; always check cleanup.
         created = true;
+        assert.ok((await call('ata_apply_change', { confirmationToken: preview.confirmationToken, approval: 'APROVAR' })).applied);
         const read = await call('ata_read', { unitId: key.unitId, resource: 'households', id: testId });
         assert.equal(read.data.active, false);
         const crossUnit = await client.callTool({ name: 'ata_read', arguments: { unitId: 'mcp_forbidden_unit', resource: 'members' } });
@@ -41,8 +47,10 @@ try {
       console.info('Authenticated production MCP: tools, PAT identity and scoped access verified.');
     } finally {
       if (created) {
-        const preview = await call('ata_preview_change', { unitId: key.unitId, resource: 'households', id: testId, action: 'delete', data: {} });
-        await call('ata_apply_change', { confirmationToken: preview.confirmationToken, approval: 'APROVAR' });
+        if (await call('ata_read', { unitId: key.unitId, resource: 'households', id: testId })) {
+          const preview = await call('ata_preview_change', { unitId: key.unitId, resource: 'households', id: testId, action: 'delete', data: {} });
+          await call('ata_apply_change', { confirmationToken: preview.confirmationToken, approval: 'APROVAR' });
+        }
         assert.equal(await call('ata_read', { unitId: key.unitId, resource: 'households', id: testId }), null);
         console.info('Temporary inactive smoke household removed. Production create/read/delete verified.');
       }
