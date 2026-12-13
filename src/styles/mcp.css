@@ -1,0 +1,33 @@
+.mcp-page { max-width: 900px; }
+.mcp-intro { margin: 8px 0 24px; }
+.mcp-intro h1 { font-size: 1.65rem; color: #0f172a; margin-bottom: 8px; }
+.mcp-intro p, .mcp-guide, .mcp-note { color: #475569; line-height: 1.65; }
+.mcp-page .card { margin-bottom: 20px; }
+.mcp-key-form { display: grid; gap: 16px; margin-top: 18px; }
+.mcp-field { display: grid; gap: 6px; margin-top: 10px; }
+.mcp-field label, .mcp-secret label { font-weight: 600; color: #334155; }
+.mcp-field input, .mcp-field select, .mcp-secret input { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: #fff; color: #0f172a; box-sizing: border-box; }
+.mcp-checkbox { display: flex; align-items: center; gap: 9px; }
+.mcp-checkbox input { width: 18px; height: 18px; }
+.mcp-note { font-size: .9rem; margin: 8px 0; }
+.mcp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.mcp-page .btn-secondary { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+.mcp-page .btn-secondary:hover { background: #e2e8f0; }
+.mcp-page button:disabled { opacity: .55; cursor: not-allowed; }
+.mcp-secret { background: #f0f9ff; border: 2px solid #0284c7; padding: 22px; border-radius: 12px; margin-bottom: 24px; }
+.mcp-secret input { margin-top: 8px; font-family: monospace; }
+.mcp-key-list { padding: 0; margin: 0; list-style: none; }
+.mcp-key-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid #e2e8f0; }
+.mcp-key-list li:last-child { border-bottom: 0; }
+.mcp-key-list p { margin: 7px 0; color: #475569; }
+.mcp-key-list small { color: #64748b; overflow-wrap: anywhere; }
+.mcp-badge { display: inline-block; margin-left: 10px; padding: 3px 8px; background: #f1f5f9; color: #475569; border-radius: 6px; font-size: .8rem; }
+.mcp-badge--active { background: #dcfce7; color: #166534; }
+.mcp-guide ol { padding-left: 24px; }
+.mcp-guide li { padding-bottom: 9px; }
+.mcp-guide details { border-top: 1px solid #e2e8f0; padding: 16px 0; }
+.mcp-guide summary { cursor: pointer; font-weight: 600; color: #0f172a; }
+.mcp-guide a { color: #0369a1; text-decoration: underline; }
+.mcp-endpoint { overflow-wrap: anywhere; }
+.mcp-page :focus-visible { outline: 3px solid #0284c7; outline-offset: 3px; }
+@media (max-width: 600px) { .mcp-key-list li { align-items: flex-start; flex-direction: column; } .mcp-secret { padding: 16px; } }

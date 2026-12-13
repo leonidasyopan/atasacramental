@@ -5,6 +5,10 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   signOut,
+  reauthenticateWithPopup,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  sendEmailVerification,
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
 
@@ -27,6 +31,24 @@ export function resetPassword(email) {
 
 export function signOutUser() {
   return signOut(auth);
+}
+
+export async function reauthenticateForMcp(password = '') {
+  const user = auth.currentUser;
+  if (!user) throw new Error('Entre novamente na sua conta.');
+  if (user.providerData.some(provider => provider.providerId === 'google.com')) {
+    await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  } else {
+    if (!password) throw new Error('Informe sua senha para confirmar o login.');
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  }
+  await user.reload();
+  await user.getIdToken(true);
+}
+
+export async function sendMcpVerificationEmail() {
+  if (!auth.currentUser) throw new Error('Entre novamente na sua conta.');
+  await sendEmailVerification(auth.currentUser);
 }
 
 const ERRORS_PT = {

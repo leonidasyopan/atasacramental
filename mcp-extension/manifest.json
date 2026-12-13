@@ -1,0 +1,28 @@
+{
+  "manifest_version": "0.2",
+  "name": "ata-sacramental",
+  "display_name": "Ata Sacramental",
+  "version": "1.1.0",
+  "description": "Consulte e edite os dados da sua unidade com prévias e confirmação das alterações.",
+  "author": { "name": "Ata Sacramental" },
+  "homepage": "https://sacramentalmeeting.web.app/conectar-ia",
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.mjs"],
+      "env": { "ATA_MCP_PAT": "${user_config.api_token}" }
+    }
+  },
+  "user_config": {
+    "api_token": {
+      "type": "string",
+      "title": "Chave de acesso",
+      "description": "Gere sua chave em Ata Sacramental → Conectar IA (MCP). Nunca a cole na conversa.",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "compatibility": { "platforms": ["win32", "darwin", "linux"], "runtimes": { "node": ">=22.0.0" } }
+}

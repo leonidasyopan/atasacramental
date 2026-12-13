@@ -11,6 +11,7 @@ dist
 dist-mcp
 coverage
 .mcp-credentials/
+public/mcp/
 
 # Environment
 .env

@@ -18,6 +18,14 @@ O bucket privado `sacramentalmeeting-mcp-build-source` tem expiração de objeto
 
 ## Repetir o deploy pela CLI
 
+### Autosserviço de chaves
+
+A revisão `ata-mcp-00003-mzn` acrescenta a gestão autenticada de chaves em `/api/mcp/keys`, construída no Cloud Build `da9402c1-b983-4cfe-aaaf-eceaf35dedd2` (`self-service-20261213-1`). A interface está em `/conectar-ia`, acessível para usuários autorizados no menu lateral. Não é preciso acesso ao Google Cloud para emitir, listar ou revogar a própria chave.
+
+A API valida o ID token Firebase com revogação, conta/allowlist e login recente para mutações. UID, papel e unidade são derivados no servidor; PATs não podem emitir outras chaves. CORS é limitado aos dois domínios oficiais Firebase do projeto. Extensão e cliente independente são gerados no build do frontend, com campo de credencial sensível e testes de execução fora do repositório.
+
+As chaves antigas da CLI continuam válidas e aparecem em “Minhas chaves”. Se o papel do usuário for reduzido, os escopos efetivos de uma chave já emitida também são reduzidos nas chamadas seguintes. A troca de unidade invalida o uso da chave na unidade anterior, mantendo disponível sua revogação pelo titular.
+
 Executar no WSL, a partir da raiz do repositório, com Node 24.12+ e sessão gcloud autorizada:
 
 ```bash
@@ -56,6 +64,8 @@ O serviço permite invocação pública no IAM para que clientes externos enviem
 As credenciais dos clientes ficam somente em `.mcp-credentials/codex.json` e `.mcp-credentials/claude.json`, fora do Git e dos uploads. Não são incluídas neste documento. As sessões Firebase CLI usadas no diagnóstico foram revogadas porque um comando de inventário exibiu tokens na saída; a sessão gcloud do deploy é separada. Para voltar a usar comandos `firebase` localmente, executar `firebase login:add` e concluir o login no navegador. Isso não afeta usuários do aplicativo nem as chaves PAT.
 
 ## Configurar um cliente local no Windows com WSL
+
+Para usuários finais, o fluxo recomendado agora é **menu → Conectar IA (MCP)**, sem CLI, conta Google Cloud administrativa, WSL ou checkout do repositório. A tela permite criar/revogar chaves e baixar a extensão pronta para Claude Desktop ou o cliente independente. O exemplo WSL abaixo permanece válido para a configuração administrativa inicial desta máquina.
 
 1. Confirmar acesso ao aplicativo com o usuário que usará a IA.
 2. Emitir uma chave individual com `scripts/mcp-keys.mjs`, conforme `MCP.md`. Não compartilhar a mesma chave entre pessoas; preferir uma chave por cliente.
