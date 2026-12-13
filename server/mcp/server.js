@@ -82,13 +82,14 @@ export function createApp({ config, service, authenticate }) {
     next();
   });
   const metadata = { resource: config.resource, authorization_servers: [config.issuer], scopes_supported: scopesSupported, bearer_methods_supported: ['header'], resource_name: 'Ata Sacramental MCP' };
-  app.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'], (_req, res) => res.json(metadata));
-  app.get('/healthz', (_req, res) => res.json({ status: 'ok' }));
+  app.get(['/.well-known/oauth-protected-resource', '/.well-known/oauth-protected-resource/mcp'], (_req, res) => config.mode === 'pat' ? res.status(404).json({ error: 'oauth_not_supported', authentication: 'personal_access_token' }) : res.json(metadata));
+  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/mcp', rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: 'draft-8', legacyHeaders: false }));
   app.post('/mcp', async (req, res, next) => {
+    if (Object.keys(req.query).length) return res.status(400).json({ error: 'query_parameters_not_allowed' });
     const header = req.get('Authorization') || '';
     if (!/^Bearer [^\s]{1,16384}$/.test(header)) {
-      res.set('WWW-Authenticate', `Bearer resource_metadata="${new URL('/.well-known/oauth-protected-resource/mcp', config.resource).href}"`);
+      res.set('WWW-Authenticate', config.mode === 'pat' ? 'Bearer realm="Ata Sacramental MCP"' : `Bearer resource_metadata="${new URL('/.well-known/oauth-protected-resource/mcp', config.resource).href}"`);
       return res.status(401).json({ error: 'unauthorized' });
     }
     try { req.actor = await authenticate(header.slice(7)); }
@@ -97,7 +98,7 @@ export function createApp({ config, service, authenticate }) {
         res.set('WWW-Authenticate', 'Bearer error="insufficient_scope", scope="ata:read"');
         return res.status(403).json({ error: 'insufficient_scope' });
       }
-      res.set('WWW-Authenticate', `Bearer error="invalid_token", resource_metadata="${new URL('/.well-known/oauth-protected-resource/mcp', config.resource).href}"`);
+      res.set('WWW-Authenticate', config.mode === 'pat' ? 'Bearer realm="Ata Sacramental MCP", error="invalid_token"' : `Bearer error="invalid_token", resource_metadata="${new URL('/.well-known/oauth-protected-resource/mcp', config.resource).href}"`);
       return res.status(401).json({ error: 'unauthorized' });
     }
     next();

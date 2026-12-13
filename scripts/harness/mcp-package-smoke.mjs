@@ -30,7 +30,7 @@ try {
   let ready = false;
   for (let attempt = 0; attempt < 100; attempt++) {
     if (child.exitCode !== null) throw new Error(`Production process exited: ${output}`);
-    try { ready = (await fetch(`${url}/healthz`)).ok; } catch { /* process still starting */ }
+    try { ready = (await fetch(`${url}/health`)).ok; } catch { /* process still starting */ }
     if (ready) break;
     await delay(100);
   }

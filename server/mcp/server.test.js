@@ -31,7 +31,7 @@ describe('MCP Streamable HTTP endpoint', () => {
   it('rejects unexpected origins and host headers', async () => {
     expect((await fetch(`${url}/mcp`, { method: 'POST', headers: { Origin: 'https://evil.example' } })).status).toBe(403);
     const status = await new Promise(resolve => {
-      const req = request(`${url}/healthz`, { headers: { Host: 'evil.example' } }, res => { res.resume(); resolve(res.statusCode); });
+      const req = request(`${url}/health`, { headers: { Host: 'evil.example' } }, res => { res.resume(); resolve(res.statusCode); });
       req.end();
     });
     expect(status).toBe(403);
@@ -40,6 +40,22 @@ describe('MCP Streamable HTTP endpoint', () => {
     const headers = { Authorization: 'Bearer valid', 'Content-Type': 'application/json' };
     expect((await fetch(`${url}/mcp`, { method: 'POST', headers, body: '{' })).status).toBe(400);
     expect((await fetch(`${url}/mcp`, { method: 'POST', headers, body: JSON.stringify({ value: 'x'.repeat(140000) }) })).status).toBe(413);
+  });
+  it('rejects credentials in query parameters before authentication', async () => {
+    expect((await fetch(`${url}/mcp?token=secret`, { method: 'POST' })).status).toBe(400);
+  });
+  it('PAT mode never advertises an OAuth provider', async () => {
+    listener.closeAllConnections();
+    await new Promise(resolve => listener.close(resolve));
+    const app = createApp({ config: { ...config, mode: 'pat', issuer: null }, service, authenticate: async () => { throw new Error('INVALID_TOKEN'); } });
+    listener = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+    url = `http://127.0.0.1:${listener.address().port}`;
+    const metadata = await fetch(`${url}/.well-known/oauth-protected-resource/mcp`);
+    expect(metadata.status).toBe(404);
+    expect(await metadata.json()).toMatchObject({ error: 'oauth_not_supported' });
+    const denied = await fetch(`${url}/mcp`, { method: 'POST' });
+    expect(denied.status).toBe(401);
+    expect(denied.headers.get('www-authenticate')).not.toContain('resource_metadata');
   });
   it('uses the official SDK to discover and call tools, binds previews to user and detects tampering', async () => {
     const client = new Client({ name: 'integration-test', version: '1' });

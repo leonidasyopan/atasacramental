@@ -228,7 +228,7 @@ export class EditService {
           else tx.set(target, { ...c.after, updatedAt: FieldValue.serverTimestamp(), ...(!c.before ? { createdAt: FieldValue.serverTimestamp() } : {}), ...(edit.action === 'finalize' && c.path === ref.path ? { finalizedAt: FieldValue.serverTimestamp() } : {}) });
         }
         // No names, contact details, content, or credentials in audit records.
-        tx.create(this.db.collection('mcpAudit').doc(), { uid: actor.uid, unitId: edit.unitId, action: edit.action, resource: edit.resource, targetId: edit.id, digest, paths: changes.map(c => c.path), at: FieldValue.serverTimestamp() });
+        tx.create(this.db.collection('mcpAudit').doc(), { uid: actor.uid, keyId: actor.keyId || null, unitId: edit.unitId, action: edit.action, resource: edit.resource, targetId: edit.id, digest, paths: changes.map(c => c.path), at: FieldValue.serverTimestamp() });
       }
       if (expectedHash && receipt && changes.length) tx.create(receipt, { uid: actor.uid, digest, changed: true, expiresAt: Timestamp.fromMillis(Date.now() + 600_000) });
       return { digest, changes, applied: Boolean(expectedHash), changed: changes.length > 0 };

@@ -11,8 +11,12 @@ export function loadConfig(env) {
   };
   const resource = https('MCP_RESOURCE_URL').replace(/\/$/, '');
   if (new URL(resource).pathname !== '/mcp') throw new Error('MCP_RESOURCE_URL must end in /mcp');
-  const issuer = https('MCP_OAUTH_ISSUER');
-  const jwks = https('MCP_OAUTH_JWKS_URL');
+  const mode = env.MCP_AUTH_MODE || 'oauth';
+  if (!['oauth', 'pat', 'hybrid'].includes(mode)) throw new Error('Invalid MCP_AUTH_MODE');
+  const issuer = mode !== 'pat' ? https('MCP_OAUTH_ISSUER') : null;
+  const jwks = mode !== 'pat' ? https('MCP_OAUTH_JWKS_URL') : null;
+  const pepper = env.MCP_PAT_PEPPER?.trim();
+  if (mode !== 'oauth' && (!pepper || Buffer.byteLength(pepper) < 32)) throw new Error('MCP_PAT_PEPPER must contain at least 32 bytes');
   if (!env.GOOGLE_CLOUD_PROJECT || !/^[a-z][a-z0-9-]{4,61}[a-z0-9]$/.test(env.GOOGLE_CLOUD_PROJECT)) throw new Error('GOOGLE_CLOUD_PROJECT required');
   if (!env.MCP_PREVIEW_SECRET || Buffer.byteLength(env.MCP_PREVIEW_SECRET) < 32) throw new Error('MCP_PREVIEW_SECRET must contain at least 32 bytes');
   const origins = (env.MCP_ALLOWED_ORIGINS || '').split(',').filter(Boolean).map(v => {
@@ -22,7 +26,16 @@ export function loadConfig(env) {
   });
   const port = Number(env.PORT || 8080);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PORT');
-  return { resource, issuer, jwks, projectId: env.GOOGLE_CLOUD_PROJECT, secret: new TextEncoder().encode(env.MCP_PREVIEW_SECRET), origins, port, host: env.MCP_BIND_HOST || '127.0.0.1' };
+  return { mode, resource, issuer, jwks, pepper, projectId: env.GOOGLE_CLOUD_PROJECT, secret: new TextEncoder().encode(env.MCP_PREVIEW_SECRET), origins, port, host: env.MCP_BIND_HOST || '127.0.0.1' };
+}
+
+export async function resolveFirebaseActor(db, firebaseAuth, uid, scopes) {
+  if (typeof uid !== 'string' || !uid || uid.includes('/')) throw new Error('FORBIDDEN');
+  const [user, profile] = await Promise.all([firebaseAuth.getUser(uid), db.collection('users').doc(uid).get()]);
+  if (user.disabled || !user.emailVerified || !user.email || !profile.exists) throw new Error('FORBIDDEN');
+  const allowed = await db.collection('allowedUsers').doc(user.email.toLowerCase()).get();
+  if (!allowed.exists || allowed.data().role !== profile.data().role || allowed.data().unitId !== profile.data().unitId) throw new Error('FORBIDDEN');
+  return { uid, unitId: profile.data().unitId, role: profile.data().role, scopes };
 }
 
 export function createAuthenticator(config, db, firebaseAuth, verify = jwtVerify) {
@@ -34,13 +47,7 @@ export function createAuthenticator(config, db, firebaseAuth, verify = jwtVerify
     if (!scopes.includes('ata:read')) throw new Error('INSUFFICIENT_SCOPE');
     const link = await db.collection('mcpIdentities').doc(identityKey(config.issuer, payload.sub)).get();
     if (!link.exists || link.data().enabled !== true) throw new Error('FORBIDDEN');
-    const uid = link.data().uid;
-    if (typeof uid !== 'string' || !uid || uid.includes('/')) throw new Error('FORBIDDEN');
-    const [user, profile] = await Promise.all([firebaseAuth.getUser(uid), db.collection('users').doc(uid).get()]);
-    if (user.disabled || !user.emailVerified || !profile.exists) throw new Error('FORBIDDEN');
     // Check the allowlist on every call so removing access does not wait for a UI login.
-    const allowed = await db.collection('allowedUsers').doc(user.email.toLowerCase()).get();
-    if (!allowed.exists || allowed.data().role !== profile.data().role || allowed.data().unitId !== profile.data().unitId) throw new Error('FORBIDDEN');
-    return { uid, unitId: profile.data().unitId, role: profile.data().role, scopes };
+    return resolveFirebaseActor(db, firebaseAuth, link.data().uid, scopes);
   };
 }

@@ -6,6 +6,7 @@ export const identityKey = (issuer, subject) => createHash('sha256').update(JSON
 // Admin SDK bypasses rules, so every operation must pass this policy.
 export function authorize(actor, unitId, resource, action) {
   const { role, scopes } = actor;
+  if (actor.keyId && actor.unitId !== unitId) throw new Error('FORBIDDEN');
   if (!['user', 'counter', 'admin', 'music', 'superadmin'].includes(role)) throw new Error('FORBIDDEN');
   if (actor.unitId !== unitId && role !== 'superadmin') throw new Error('FORBIDDEN');
   if (!scopes.includes('ata:read')) throw new Error('INSUFFICIENT_SCOPE');

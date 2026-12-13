@@ -2,6 +2,28 @@
 
 O servidor em `server/mcp/` expõe os dados do aplicativo via **MCP Streamable HTTP**. É um processo separado do SPA: publicar somente Firebase Hosting não publica o MCP. Não há alteração nas permissões públicas do site.
 
+## Produção com PAT (modelo Construlove)
+
+O primeiro deploy usa `MCP_AUTH_MODE=pat`, sem exigir Auth0 ou outro provedor externo. A URL configurada é `https://ata-mcp-172425824852.southamerica-east1.run.app/mcp`. Ver a [comparação com Construlove](MCP-CONSTRULOVE-COMPARISON.md) e o [roteiro de produção](MCP-PRODUCTION.md).
+
+Cada chave tem 32 bytes aleatórios, escopos explícitos, validade máxima de 90 dias e vínculo ao usuário/unidade. O banco guarda somente HMAC-SHA256 com pepper separado no Secret Manager. São permitidas até três chaves ativas por usuário. Revogação, expiração, conta desabilitada e divergência de perfil/allowlist impedem novas chamadas. Até um superadmin com PAT fica restrito à unidade em que a chave foi emitida. Não há gravação de `lastUsedAt` em leituras.
+
+Em modo PAT, os metadados OAuth retornam `404 oauth_not_supported`; o servidor não anuncia um provedor inexistente. `MCP_AUTH_MODE=oauth` mantém o fluxo OAuth descrito adiante; `hybrid` aceita ambos, com todas as configurações requeridas para cada um. O padrão do carregador de configuração permanece `oauth` por compatibilidade; o script de deploy escolhe `pat` explicitamente.
+
+As chaves são administradas pela CLI, fora das ferramentas da IA:
+
+```bash
+# A sessão gcloud do administrador é usada em memória; nenhuma service-account key é criada.
+node scripts/mcp-keys.mjs --action check --email EMAIL_DO_USUARIO
+node scripts/mcp-keys.mjs --action issue --email EMAIL_DO_USUARIO --label Claude --output .mcp-credentials/claude.json
+node scripts/mcp-keys.mjs --action list --email EMAIL_DO_USUARIO
+node scripts/mcp-keys.mjs --action revoke --email EMAIL_DO_USUARIO --key-id ID_DA_CHAVE
+```
+
+Emissão padrão: `ata:read,ata:write`. Para uma chave que precise excluir registros, o administrador pode informar `--scopes=ata:read,ata:write,ata:delete`; isso continua sujeito ao papel e à integridade referencial. O arquivo privado é criado com modo `0600` em diretório `0700`, sem sobrescrever arquivos existentes, e seu conteúdo não aparece nos logs. `.mcp-credentials/` é ignorado pelo Git; uploads Cloud Build e Docker usam allowlists. Não colar a chave em conversas com a IA ou em URLs.
+
+Para clientes locais, a ponte `server/mcp/bridge.mjs` lê `ATA_MCP_CREDENTIALS` apontando para esse JSON e expõe as quatro ferramentas via stdio, enviando a chave apenas como header HTTPS e recusando redirecionamentos. O JSON de configuração do cliente contém somente o caminho do arquivo, nunca o valor da chave. O modo PAT não substitui o requisito OAuth da conexão nativa autenticada no ChatGPT web.
+
 ## Operações disponíveis
 
 | Recurso | Operações |
@@ -36,7 +58,7 @@ Gestão de usuários, papéis, allowlist, vínculos OAuth, regras de segurança,
 
 ## Autenticação e permissões
 
-O MCP é um **OAuth Resource Server**, não implementa um servidor de login próprio. Configure um provedor OAuth 2.1 externo com Authorization Code + PKCE S256, consentimento, redirect URIs exatas e renovação/revogação de tokens. O provedor precisa oferecer metadados OAuth/OIDC, JWKS e um mecanismo de registro de clientes compatível com cada IA (registro prévio, CIMD ou registro dinâmico, conforme o cliente).
+Nos modos `oauth` e `hybrid`, o MCP é um **OAuth Resource Server**, não implementa um servidor de login próprio. Configure um provedor OAuth 2.1 externo com Authorization Code + PKCE S256, consentimento, redirect URIs exatas e renovação/revogação de tokens. O provedor precisa oferecer metadados OAuth/OIDC, JWKS e um mecanismo de registro de clientes compatível com cada IA (registro prévio, CIMD ou registro dinâmico, conforme o cliente).
 
 Registre uma API com identificador exato `https://SEU_DOMINIO/mcp`, incluindo o caminho. Os access tokens JWT devem ter `iss` exato, `aud` contendo esse identificador, `sub` estável, `iat`, `exp` e `scope` separado por espaços. Duração máxima de uma hora. Algoritmos aceitos: RS256 ou ES256. Escopos: `ata:read`, `ata:write`, `ata:delete`; leitura é sempre obrigatória. Nunca configure um ID token ou token genérico do Firebase como credencial do MCP. Tokens OAuth não são encaminhados ao Firestore.
 
